@@ -109,3 +109,11 @@ docker exec islandora drush sqlq "select tid,name from taxonomy_term_field_data 
 ```
 
 Only `.glb` and `.gltf` with embedded buffers display in the viewer. Use a real model file.
+
+## Database notes
+   - `islandora_drupal`: Drupal's content, config, users, taxonomy, media records (~400 MB, ~320 tables).
+      - (db + user) is created on first start by the mariadb image from `MYSQL_DATABASE`/`MYSQL_USER`/`MYSQL_PASSWORD` in `env_files/mariadb.env`. `DRUPAL_DEFAULT_DB_*` in `env_files/drupal.env` must match.
+   - `fcrepo`: Fedora's index only (containment, ID map, search); the files themselves live on disk in `./mounted/fcrepo/data` (~15 MB, 14 tables).
+      - (db + user) is created by the fcrepo container's setup script from `FCREPO_DB_*` in `env_files/fcrepo.env`.
+   - Data lives in the `mariadb-data` volume. If `./mounted/fcrepo/data` is wiped but the volume is kept, Fedora's index goes stale and uploads fail (see Hard refresh: remove both together).
+
