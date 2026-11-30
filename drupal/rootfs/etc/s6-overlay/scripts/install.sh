@@ -19,6 +19,8 @@ function configure {
     fi
     drush --root=/var/www/drupal --uri="${DRUSH_OPTIONS_URI}" pm:uninstall pgsql sqlite || true
     drush --root=/var/www/drupal --uri="${DRUSH_OPTIONS_URI}" migrate:import --userid=1 --tag=islandora
+    # "3D Object" model term (dgi_3d_solution); not tagged "islandora", so the line above skips it.
+    drush --root=/var/www/drupal --uri="${DRUSH_OPTIONS_URI}" migrate:import --userid=1 dgi_3d_islandora_model
     drush --root=/var/www/drupal --uri="${DRUSH_OPTIONS_URI}" cron || true
     drush --root=/var/www/drupal --uri="${DRUSH_OPTIONS_URI}" search-api:index || true
     drush --root=/var/www/drupal --uri="${DRUSH_OPTIONS_URI}" cache:rebuild

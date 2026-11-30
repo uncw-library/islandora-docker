@@ -78,16 +78,18 @@ Why not just use isle-site-template as is?
    ```
 
 ## To build images
-   The Islandora version lives in one place: `ISLANDORA_TAG` in `.env` (next to docker-compose.yml). Every `islandora/*` image, the custom drupal/solr image tags, and their `TAG` build args use it, so to upgrade change that one line, then:
-   ```
-   docker compose build && docker compose up -d
-   ```
+   The Islandora version lives in one place: `ISLANDORA_TAG` in `.env` (next to docker-compose.yml).
    For a fully fresh build (ignore cached layers and re-pull the base images):
    ```
-   docker compose build --no-cache --pull
+   source .env        # sets ISLANDORA_TAG
+   docker login
+   for svc in drupal solr; do
+   docker buildx build --pull --platform linux/amd64,linux/arm64 \
+      --build-arg REPOSITORY=islandora --build-arg TAG=$ISLANDORA_TAG \
+      -t uncwlibrary/islandora-$svc:$ISLANDORA_TAG --push ./$svc
+   done
+   docker compose pull
    ```
-   `docker compose config` shows the resolved values. Note `.env` is only read by `docker compose`; plain
-   `docker build` still needs `--build-arg TAG=...`.
 
 ## Production
    - use the branch matching your servername
@@ -95,3 +97,15 @@ Why not just use isle-site-template as is?
    - run `./make_jwt_files.sh`
 
 
+
+## Enabling the "3D Object" model (for .glb / .gltf imports)
+An existing site (installed before `install.sh` ran this migration) lacks the "3D Object" term, so Workbench rows with
+`field_model: 3D Object` fail with `422 field_model.0.target_id: This value should be of the correct primitive type`.
+Add it once:
+```bash
+docker exec islandora drush migrate:status dgi_3d_islandora_model     # expect Total 1, Imported 0
+docker exec islandora drush migrate:import dgi_3d_islandora_model --userid=1
+docker exec islandora drush sqlq "select tid,name from taxonomy_term_field_data where name='3D Object'"
+```
+
+Only `.glb` and `.gltf` with embedded buffers display in the viewer. Use a real model file.
