@@ -9,15 +9,26 @@
 #   browser -> traefik -> cantaloupe -> drupal              (IIIF info.json)
 #
 # Usage: scripts/smoke-test.sh [--keep]
-#   --keep   leave the test item in place (it is also kept if any check fails)
+#        scripts/smoke-test.sh --cleanup <nid>
+#   --keep            leave the test item in place (it is also kept if any check fails)
+#   --cleanup <nid>   delete a kept test node and its media, then exit
 #   TIMEOUT=<seconds> overrides how long to wait for async work (default 180)
+#
+# Deletes go through REST as uid 1, never `drush entity:delete`: drush runs as
+# anonymous, so the queued events carry no JWT and Milliner rejects them with 401,
+# leaving the node and binaries orphaned in Fedora.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 BASE=https://islandora.libapps-dev.uncw.edu
 TIMEOUT=${TIMEOUT:-180}
 KEEP=false
-[[ "${1:-}" == "--keep" ]] && KEEP=true
+CLEANUP_NID=
+case "${1:-}" in
+    --keep) KEEP=true ;;
+    --cleanup) CLEANUP_NID=${2:?usage: $0 --cleanup <nid>}
+               [[ "$CLEANUP_NID" =~ ^[0-9]+$ ]] || { echo "nid must be numeric" >&2; exit 2; } ;;
+esac
 
 CURL=(curl -sS --cacert dev_certs/rootCA.pem)
 TMP=$(mktemp -d)
@@ -45,12 +56,36 @@ wait_for() {
     pass "$desc ($((SECONDS - start))s)"
 }
 
-echo "== Setup"
 # Log in as uid 1 with a one-time link so the test doesn't need the admin password,
 # then use the session cookie + CSRF token for REST writes.
-"${CURL[@]}" -L -c "$TMP/cookies" -b "$TMP/cookies" -o /dev/null \
-    "$(docker exec islandora drush user:login --uri="$BASE" --no-browser | tr -d '\r')"
-AUTH=(-b "$TMP/cookies" -H "X-CSRF-Token: $("${CURL[@]}" -b "$TMP/cookies" "$BASE/session/token")")
+login() {
+    "${CURL[@]}" -L -c "$TMP/cookies" -b "$TMP/cookies" -o /dev/null \
+        "$(docker exec islandora drush user:login --uri="$BASE" --no-browser | tr -d '\r')"
+    AUTH=(-b "$TMP/cookies" -H "X-CSRF-Token: $("${CURL[@]}" -b "$TMP/cookies" "$BASE/session/token")")
+}
+
+# Delete a node and every media attached to it via REST.
+delete_node() {
+    local nid=$1 mids code
+    mids=$(sql "SELECT GROUP_CONCAT(entity_id) FROM media__field_media_of WHERE field_media_of_target_id = $nid")
+    # Media's REST route is /media/{id}/edit (standalone media URLs are off); /media/{id} 404s.
+    for mid in ${mids//,/ }; do
+        code=$("${CURL[@]}" "${AUTH[@]}" -X DELETE "$BASE/media/$mid/edit?_format=json" -o /dev/null -w '%{http_code}')
+        [[ "$code" == 204 ]] || fail "delete media $mid (HTTP $code)"
+    done
+    code=$("${CURL[@]}" "${AUTH[@]}" -X DELETE "$BASE/node/$nid?_format=json" -o /dev/null -w '%{http_code}')
+    if [[ "$code" == 204 ]]; then pass "deleted node $nid and media ${mids:-none}"; else fail "delete node $nid (HTTP $code)"; fi
+}
+
+if [[ -n "$CLEANUP_NID" ]]; then
+    echo "== Cleanup"
+    login
+    delete_node "$CLEANUP_NID"
+    exit "$FAILED"
+fi
+
+echo "== Setup"
+login
 MODEL_IMAGE=$(tid 'http://purl.org/coar/resource_type/c_c513')
 USE_ORIGINAL=$(tid 'http://pcdm.org/use#OriginalFile')
 USE_SERVICE=$(tid 'http://pcdm.org/use#ServiceFile')
@@ -143,17 +178,9 @@ else fail "errors logged:"; echo "$errors" | cut -c1-220 | head -20; fi
 echo "== Cleanup"
 if $KEEP || (( FAILED )); then
     echo "  kept node $NID for inspection. To remove it:"
-    echo "    docker exec islandora drush entity:delete media \$(docker exec islandora drush sqlq \"SELECT GROUP_CONCAT(entity_id) FROM media__field_media_of WHERE field_media_of_target_id=$NID\")"
-    echo "    docker exec islandora drush entity:delete node $NID"
+    echo "    scripts/smoke-test.sh --cleanup $NID"
 else
-    MIDS=$(sql "SELECT GROUP_CONCAT(entity_id) FROM media__field_media_of WHERE field_media_of_target_id = $NID")
-    # Media's REST route is /media/{id}/edit (standalone media URLs are off); /media/{id} 404s.
-    for mid in ${MIDS//,/ }; do
-        code=$("${CURL[@]}" "${AUTH[@]}" -X DELETE "$BASE/media/$mid/edit?_format=json" -o /dev/null -w '%{http_code}')
-        [[ "$code" == 204 ]] || fail "delete media $mid (HTTP $code)"
-    done
-    code=$("${CURL[@]}" "${AUTH[@]}" -X DELETE "$BASE/node/$NID?_format=json" -o /dev/null -w '%{http_code}')
-    if [[ "$code" == 204 ]]; then pass "deleted node $NID and media $MIDS"; else fail "delete node $NID (HTTP $code)"; fi
+    delete_node "$NID"
 fi
 
 echo
