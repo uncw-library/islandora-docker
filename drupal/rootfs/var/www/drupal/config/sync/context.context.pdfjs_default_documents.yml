@@ -1,0 +1,76 @@
+uuid: f0023bab-8f89-42e0-952a-ba383247dd57
+langcode: en
+status: true
+dependencies:
+  config:
+    - views.view.media_display_blocks
+  module:
+    - context
+    - islandora
+    - views
+label: 'PDF.js - Digital Documents (default)'
+name: pdfjs_default_documents
+group: Display
+description: 'Digital Document items with no other viewer override: PDF.js in uncw_barrio, the Source display in Olivero'
+requireAllConditions: true
+disabled: false
+conditions:
+  node_has_term:
+    id: node_has_term
+    negate: false
+    uuid: 29daa307-4f1c-4e61-b94b-1b111d1d9e43
+    context_mapping:
+      node: '@node.node_route_context:node'
+    uri: 'https://schema.org/DigitalDocument'
+    logic: and
+    naive_references: 0
+  context_all:
+    id: context_all
+    negate: false
+    uuid: 73464b1b-1bca-46d6-b94c-898163458c21
+    values: |-
+      ~pdfjs
+      ~openseadragon_single_page_
+      ~mirador_block_single_image_items
+reactions:
+  blocks:
+    id: blocks
+    uuid: 0a36797c-6591-459e-aa64-884d3c6966ae
+    blocks:
+      da5ee61f-3123-4292-9176-b1f5fea32ceb:
+        uuid: da5ee61f-3123-4292-9176-b1f5fea32ceb
+        id: 'views_block:media_display_blocks-source'
+        label: ''
+        provider: views
+        label_display: '0'
+        region: content_above
+        weight: '0'
+        custom_id: views_block_media_display_blocks_source_documents
+        theme: olivero
+        css_class: ''
+        unique: 0
+        context_id: pdfjs_default_documents
+        context_mapping: {  }
+        views_label: ''
+        items_per_page: none
+        third_party_settings: {  }
+      3fd3e061-af45-423a-bfe9-d0d126b1374d:
+        uuid: 3fd3e061-af45-423a-bfe9-d0d126b1374d
+        id: 'views_block:media_display_blocks-pdfjs_original'
+        label: ''
+        provider: views
+        label_display: '0'
+        region: content_above
+        weight: '0'
+        custom_id: views_block_media_display_blocks_pdfjs_original_documents
+        theme: uncw_barrio
+        css_class: ''
+        unique: 0
+        context_id: pdfjs_default_documents
+        context_mapping: {  }
+        views_label: ''
+        items_per_page: none
+        third_party_settings: {  }
+    include_default_blocks: 1
+    saved: false
+weight: -4

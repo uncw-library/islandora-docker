@@ -20,7 +20,7 @@ conditions:
     uuid: 79121791-57c8-47e5-89a2-27ee1884cc6e
     context_mapping:
       node: '@node.node_route_context:node'
-    uri: 'http://openseadragon.github.io,http://mozilla.github.io/pdf.js,https://projectmirador.org'
+    uri: 'http://openseadragon.github.io,http://mozilla.github.io/pdf.js,https://projectmirador.org,https://schema.org/DigitalDocument'
     logic: or
     naive_references: 0
 reactions:
@@ -47,13 +47,13 @@ reactions:
         third_party_settings: {  }
       4b9985c7-824e-4855-a501-7e76f0aa6e53:
         uuid: 4b9985c7-824e-4855-a501-7e76f0aa6e53
-        id: 'views_block:media_display_blocks-pdfjs_original'
+        id: 'views_block:media_display_blocks-source'
         label: ''
         provider: views
-        label_display: visible
+        label_display: '0'
         region: content_above
         weight: '0'
-        custom_id: views_block_media_display_blocks_pdfjs_original
+        custom_id: views_block_media_display_blocks_source_barrio
         theme: uncw_barrio
         css_class: ''
         unique: 0

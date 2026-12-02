@@ -56,7 +56,8 @@ USE_ORIGINAL=$(tid 'http://pcdm.org/use#OriginalFile')
 USE_SERVICE=$(tid 'http://pcdm.org/use#ServiceFile')
 USE_THUMB=$(tid 'http://pcdm.org/use#ThumbnailImage')
 USE_FITS=$(tid 'https://projects.iq.harvard.edu/fits')
-echo "  terms: image=$MODEL_IMAGE original=$USE_ORIGINAL service=$USE_SERVICE thumb=$USE_THUMB fits=$USE_FITS"
+VIEWER_OSD=$(tid 'http://openseadragon.github.io')   # Viewer Override: OpenSeadragon
+echo "  terms: image=$MODEL_IMAGE original=$USE_ORIGINAL service=$USE_SERVICE thumb=$USE_THUMB fits=$USE_FITS viewer_osd=$VIEWER_OSD"
 
 STAMP=$(date +%Y%m%d-%H%M%S)
 docker exec houdini magick -size 1200x900 plasma:fractal jpg:- > "$TMP/smoketest-$STAMP.jpg"
@@ -69,7 +70,8 @@ start=$SECONDS
     -H 'Content-Type: application/json' \
     -d "{\"type\":[{\"target_id\":\"islandora_object\"}],
          \"title\":[{\"value\":\"smoketest-$STAMP\"}],
-         \"field_model\":[{\"target_id\":$MODEL_IMAGE}]}" > "$TMP/node.json"
+         \"field_model\":[{\"target_id\":$MODEL_IMAGE}],
+         \"field_viewer_override\":[{\"target_id\":$VIEWER_OSD}]}" > "$TMP/node.json"
 NID=$(json 'd["nid"][0]["value"]' < "$TMP/node.json") || { fail "create node: $(cat "$TMP/node.json")"; exit 1; }
 UUID=$(json 'd["uuid"][0]["value"]' < "$TMP/node.json")
 pass "created node $NID ($BASE/node/$NID)"
