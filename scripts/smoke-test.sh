@@ -136,9 +136,21 @@ cantaloupe_ok() {
 }
 wait_for "cantaloupe: IIIF info.json via manifest (traefik -> cantaloupe -> drupal)" cantaloupe_ok
 
+# The node was created with Viewer Override = OpenSeadragon, so its page must carry the OpenSeadragon block.
+viewer_ok() {
+    "${CURL[@]}" "$BASE/node/$NID" | grep -q 'block-views-block-media-display-blocks-openseadragon'
+}
+wait_for "viewer: OpenSeadragon block on the node page (context + Viewer Override)" viewer_ok
+
 echo "== Logs since ingest"
+# Two known transient races are ignored. Alpaca asks Milliner to save a media resource as soon as the
+# media is created: the first attempt can hit a 404 (Drupal has not committed the media yet) or a Fedora
+# 500 ("OCFL object ... does not contain a root Fedora resource", a resource being created concurrently),
+# and Alpaca redelivers about a second later and succeeds. The checks above prove the resources exist.
+TRANSIENT='Caught exception saving media resource|does not contain a root Fedora resource'
 errors=$(docker compose logs --since "$INGEST_EPOCH" --no-color 2>&1 \
-    | grep -E 'ERROR|FATAL|Exception:|statusCode: [45]' | grep -vE '^\S+\s+\|\s+at ' || true)
+    | grep -E 'ERROR|FATAL|Exception:|statusCode: [45]' | grep -vE '^\S+\s+\|\s+at ' \
+    | grep -vE "$TRANSIENT" || true)
 if [[ -z "$errors" ]]; then pass "no errors logged"
 else fail "errors logged:"; echo "$errors" | cut -c1-220 | head -20; fi
 
@@ -149,6 +161,8 @@ if $KEEP || (( FAILED )); then
     echo "    docker exec islandora drush entity:delete node $NID"
 else
     MIDS=$(sql "SELECT GROUP_CONCAT(entity_id) FROM media__field_media_of WHERE field_media_of_target_id = $NID")
+    # Deleting media over REST leaves its file entities behind, so note them first.
+    FIDS=$(sql "SELECT GROUP_CONCAT(DISTINCT fid) FROM file_usage WHERE type = 'media' AND id IN ($MIDS)")
     # Media's REST route is /media/{id}/edit (standalone media URLs are off); /media/{id} 404s.
     for mid in ${MIDS//,/ }; do
         code=$("${CURL[@]}" "${AUTH[@]}" -X DELETE "$BASE/media/$mid/edit?_format=json" -o /dev/null -w '%{http_code}')
@@ -156,6 +170,21 @@ else
     done
     code=$("${CURL[@]}" "${AUTH[@]}" -X DELETE "$BASE/node/$NID?_format=json" -o /dev/null -w '%{http_code}')
     if [[ "$code" == 204 ]]; then pass "deleted node $NID and media $MIDS"; else fail "delete node $NID (HTTP $code)"; fi
+
+    if [[ -n "$FIDS" ]]; then
+        # Only delete files that nothing else uses. The media thumbnails share icon files
+        # (public://media-icons/...); deleting one removes it from disk and breaks every later thumbnail.
+        ORPHANS=$(sql "SELECT GROUP_CONCAT(fid) FROM file_managed WHERE fid IN ($FIDS)
+                       AND uri NOT LIKE 'public://media-icons/%'
+                       AND fid NOT IN (SELECT fid FROM file_usage)")
+        if [[ -n "$ORPHANS" && "$ORPHANS" != NULL ]]; then
+            # Run as uid 1: the delete message to Alpaca carries a JWT for the current user, and with no user
+            # (plain drush) Milliner answers 401 "Empty user identifier", leaving the file's resources in Fedora.
+            docker exec islandora drush php:eval "\Drupal::service('account_switcher')->switchTo(\\Drupal\\user\\Entity\\User::load(1)); \$s = \\Drupal::entityTypeManager()->getStorage('file'); \$s->delete(\$s->loadMultiple([$ORPHANS]));" >/dev/null
+            left=$(sql "SELECT COUNT(*) FROM file_managed WHERE fid IN ($ORPHANS)")
+            if [[ "$left" == 0 ]]; then pass "deleted orphaned file entities ($ORPHANS)"; else fail "$left orphaned file entities remain ($ORPHANS)"; fi
+        fi
+    fi
 fi
 
 echo
