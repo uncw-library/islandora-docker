@@ -12,6 +12,8 @@
 #        scripts/smoke-test.sh --cleanup <nid>
 #   --keep            leave the test item in place (it is also kept if any check fails)
 #   --cleanup <nid>   delete a kept test node and its media, then exit
+#   BASE=<url>        Drupal site URL (default https://islandora.libapps-dev.uncw.edu;
+#                     e.g. BASE=https://islandora.dev on the dev box)
 #   TIMEOUT=<seconds> overrides how long to wait for async work (default 180)
 #
 # Deletes go through REST as uid 1, never `drush entity:delete`: drush runs as
@@ -20,7 +22,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-BASE=https://islandora.libapps-dev.uncw.edu
+BASE=${BASE:-https://islandora.libapps-dev.uncw.edu}
 TIMEOUT=${TIMEOUT:-180}
 KEEP=false
 CLEANUP_NID=
@@ -68,6 +70,7 @@ login() {
 delete_node() {
     local nid=$1 mids code
     mids=$(sql "SELECT GROUP_CONCAT(entity_id) FROM media__field_media_of WHERE field_media_of_target_id = $nid")
+    [[ "$mids" == NULL ]] && mids=  # GROUP_CONCAT over no rows
     # Media's REST route is /media/{id}/edit (standalone media URLs are off); /media/{id} 404s.
     for mid in ${mids//,/ }; do
         code=$("${CURL[@]}" "${AUTH[@]}" -X DELETE "$BASE/media/$mid/edit?_format=json" -o /dev/null -w '%{http_code}')
@@ -140,7 +143,7 @@ fcrepo_has() { [[ "$(docker exec fcrepo curl -s -o /dev/null -w '%{http_code}' "
 NODE_PATH="${UUID:0:2}/${UUID:2:2}/${UUID:4:2}/${UUID:6:2}/$UUID"
 wait_for "fcrepo: node resource /$NODE_PATH (milliner)" fcrepo_has "$NODE_PATH"
 # fedora:// files are written straight to Fedora by Drupal's flysystem adapter.
-# Strip the prefix in bash: str.removeprefix() needs Python 3.9+, the server has 3.6.
+# Strip the prefix in bash: str.removeprefix() needs Python 3.9+, and RHEL 8 servers ship 3.6.
 ORIG_PATH=$(python3 -c 'import sys,urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "${ORIG_URI#fedora://}")
 wait_for "fcrepo: original binary /$ORIG_PATH (drupal flysystem)" fcrepo_has "$ORIG_PATH"
 
@@ -178,7 +181,7 @@ else fail "errors logged:"; echo "$errors" | cut -c1-220 | head -20; fi
 echo "== Cleanup"
 if $KEEP || (( FAILED )); then
     echo "  kept node $NID for inspection. To remove it:"
-    echo "    scripts/smoke-test.sh --cleanup $NID"
+    echo "    BASE=$BASE scripts/smoke-test.sh --cleanup $NID"
 else
     delete_node "$NID"
 fi
