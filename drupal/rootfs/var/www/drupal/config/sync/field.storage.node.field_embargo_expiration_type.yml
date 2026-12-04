@@ -1,0 +1,29 @@
+uuid: 4fd12769-b0f8-4628-9e5e-59944ae2b100
+langcode: en
+status: true
+dependencies:
+  module:
+    - node
+    - options
+_core:
+  default_config_hash: uY1_qAo00pl2aoBawvqgEZw7_mCO6dbVtwYC562Y7wU
+id: node.field_embargo_expiration_type
+field_name: field_embargo_expiration_type
+entity_type: node
+type: list_string
+settings:
+  allowed_values:
+    -
+      value: indefinite
+      label: Indefinite
+    -
+      value: scheduled
+      label: Scheduled
+  allowed_values_function: ''
+module: options
+locked: false
+cardinality: 1
+translatable: false
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

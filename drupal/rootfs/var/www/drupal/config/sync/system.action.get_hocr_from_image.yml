@@ -16,5 +16,5 @@ configuration:
   mimetype: text/vnd.hocr+html
   args: '-c tessedit_create_hocr=1 -c hocr_font_info=0'
   destination_media_type: file
-  scheme: public
+  scheme: fedora
   path: 'hocr/[date:custom:Y]-[date:custom:m]/[node:nid]-[term:name].hocr'

@@ -9,15 +9,29 @@
 #   browser -> traefik -> cantaloupe -> drupal              (IIIF info.json)
 #
 # Usage: scripts/smoke-test.sh [--keep]
-#   --keep   leave the test item in place (it is also kept if any check fails)
+#        scripts/smoke-test.sh --cleanup <nid>
+#   --keep            leave the test item in place (it is also kept if any check fails)
+#   --cleanup <nid>   delete a kept test node, its media and their orphaned files, then exit
+#   BASE=<url>        Drupal site URL (default https://islandora.dev;
+#                     e.g. BASE=https://islandora.libapps-dev.uncw.edu on the dev server)
 #   TIMEOUT=<seconds> overrides how long to wait for async work (default 180)
+#
+# Deletes never use `drush entity:delete`: drush runs as anonymous, so the queued events
+# carry no JWT and Milliner rejects them with 401 ("Empty user identifier"), leaving the
+# node and binaries orphaned in Fedora. Nodes and media go through REST as uid 1; file
+# entities are deleted through drush with the account switched to uid 1.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-BASE=https://islandora.dev
+BASE=${BASE:-https://islandora.dev}
 TIMEOUT=${TIMEOUT:-180}
 KEEP=false
-[[ "${1:-}" == "--keep" ]] && KEEP=true
+CLEANUP_NID=
+case "${1:-}" in
+    --keep) KEEP=true ;;
+    --cleanup) CLEANUP_NID=${2:?usage: $0 --cleanup <nid>}
+               [[ "$CLEANUP_NID" =~ ^[0-9]+$ ]] || { echo "nid must be numeric" >&2; exit 2; } ;;
+esac
 
 CURL=(curl -sS --cacert dev_certs/rootCA.pem)
 TMP=$(mktemp -d)
@@ -45,12 +59,57 @@ wait_for() {
     pass "$desc ($((SECONDS - start))s)"
 }
 
-echo "== Setup"
 # Log in as uid 1 with a one-time link so the test doesn't need the admin password,
 # then use the session cookie + CSRF token for REST writes.
-"${CURL[@]}" -L -c "$TMP/cookies" -b "$TMP/cookies" -o /dev/null \
-    "$(docker exec islandora drush user:login --uri="$BASE" --no-browser | tr -d '\r')"
-AUTH=(-b "$TMP/cookies" -H "X-CSRF-Token: $("${CURL[@]}" -b "$TMP/cookies" "$BASE/session/token")")
+login() {
+    "${CURL[@]}" -L -c "$TMP/cookies" -b "$TMP/cookies" -o /dev/null \
+        "$(docker exec islandora drush user:login --uri="$BASE" --no-browser | tr -d '\r')"
+    AUTH=(-b "$TMP/cookies" -H "X-CSRF-Token: $("${CURL[@]}" -b "$TMP/cookies" "$BASE/session/token")")
+}
+
+# Delete a node, every media attached to it, and the file entities only those media used.
+delete_node() {
+    local nid=$1 mids fids orphans code left mid
+    mids=$(sql "SELECT GROUP_CONCAT(entity_id) FROM media__field_media_of WHERE field_media_of_target_id = $nid")
+    [[ "$mids" == NULL ]] && mids=  # GROUP_CONCAT over no rows
+    # Deleting media over REST leaves its file entities behind, so note them first.
+    fids=
+    if [[ -n "$mids" ]]; then
+        fids=$(sql "SELECT GROUP_CONCAT(DISTINCT fid) FROM file_usage WHERE type = 'media' AND id IN ($mids)")
+        [[ "$fids" == NULL ]] && fids=
+    fi
+    # Media's REST route is /media/{id}/edit (standalone media URLs are off); /media/{id} 404s.
+    for mid in ${mids//,/ }; do
+        code=$("${CURL[@]}" "${AUTH[@]}" -X DELETE "$BASE/media/$mid/edit?_format=json" -o /dev/null -w '%{http_code}')
+        [[ "$code" == 204 ]] || fail "delete media $mid (HTTP $code)"
+    done
+    code=$("${CURL[@]}" "${AUTH[@]}" -X DELETE "$BASE/node/$nid?_format=json" -o /dev/null -w '%{http_code}')
+    if [[ "$code" == 204 ]]; then pass "deleted node $nid and media ${mids:-none}"; else fail "delete node $nid (HTTP $code)"; fi
+
+    [[ -n "$fids" ]] || return 0
+    # Only delete files that nothing else uses. The media thumbnails share icon files
+    # (public://media-icons/...); deleting one removes it from disk and breaks every later thumbnail.
+    orphans=$(sql "SELECT GROUP_CONCAT(fid) FROM file_managed WHERE fid IN ($fids)
+                   AND uri NOT LIKE 'public://media-icons/%'
+                   AND fid NOT IN (SELECT fid FROM file_usage)")
+    if [[ -n "$orphans" && "$orphans" != NULL ]]; then
+        # Run as uid 1: the delete message to Alpaca carries a JWT for the current user, and with no user
+        # (plain drush) Milliner answers 401 "Empty user identifier", leaving the file's resources in Fedora.
+        docker exec islandora drush php:eval "\Drupal::service('account_switcher')->switchTo(\\Drupal\\user\\Entity\\User::load(1)); \$s = \\Drupal::entityTypeManager()->getStorage('file'); \$s->delete(\$s->loadMultiple([$orphans]));" >/dev/null
+        left=$(sql "SELECT COUNT(*) FROM file_managed WHERE fid IN ($orphans)")
+        if [[ "$left" == 0 ]]; then pass "deleted orphaned file entities ($orphans)"; else fail "$left orphaned file entities remain ($orphans)"; fi
+    fi
+}
+
+if [[ -n "$CLEANUP_NID" ]]; then
+    echo "== Cleanup"
+    login
+    delete_node "$CLEANUP_NID"
+    exit "$FAILED"
+fi
+
+echo "== Setup"
+login
 MODEL_IMAGE=$(tid 'http://purl.org/coar/resource_type/c_c513')
 USE_ORIGINAL=$(tid 'http://pcdm.org/use#OriginalFile')
 USE_SERVICE=$(tid 'http://pcdm.org/use#ServiceFile')
@@ -157,34 +216,9 @@ else fail "errors logged:"; echo "$errors" | cut -c1-220 | head -20; fi
 echo "== Cleanup"
 if $KEEP || (( FAILED )); then
     echo "  kept node $NID for inspection. To remove it:"
-    echo "    docker exec islandora drush entity:delete media \$(docker exec islandora drush sqlq \"SELECT GROUP_CONCAT(entity_id) FROM media__field_media_of WHERE field_media_of_target_id=$NID\")"
-    echo "    docker exec islandora drush entity:delete node $NID"
+    echo "    BASE=$BASE scripts/smoke-test.sh --cleanup $NID"
 else
-    MIDS=$(sql "SELECT GROUP_CONCAT(entity_id) FROM media__field_media_of WHERE field_media_of_target_id = $NID")
-    # Deleting media over REST leaves its file entities behind, so note them first.
-    FIDS=$(sql "SELECT GROUP_CONCAT(DISTINCT fid) FROM file_usage WHERE type = 'media' AND id IN ($MIDS)")
-    # Media's REST route is /media/{id}/edit (standalone media URLs are off); /media/{id} 404s.
-    for mid in ${MIDS//,/ }; do
-        code=$("${CURL[@]}" "${AUTH[@]}" -X DELETE "$BASE/media/$mid/edit?_format=json" -o /dev/null -w '%{http_code}')
-        [[ "$code" == 204 ]] || fail "delete media $mid (HTTP $code)"
-    done
-    code=$("${CURL[@]}" "${AUTH[@]}" -X DELETE "$BASE/node/$NID?_format=json" -o /dev/null -w '%{http_code}')
-    if [[ "$code" == 204 ]]; then pass "deleted node $NID and media $MIDS"; else fail "delete node $NID (HTTP $code)"; fi
-
-    if [[ -n "$FIDS" ]]; then
-        # Only delete files that nothing else uses. The media thumbnails share icon files
-        # (public://media-icons/...); deleting one removes it from disk and breaks every later thumbnail.
-        ORPHANS=$(sql "SELECT GROUP_CONCAT(fid) FROM file_managed WHERE fid IN ($FIDS)
-                       AND uri NOT LIKE 'public://media-icons/%'
-                       AND fid NOT IN (SELECT fid FROM file_usage)")
-        if [[ -n "$ORPHANS" && "$ORPHANS" != NULL ]]; then
-            # Run as uid 1: the delete message to Alpaca carries a JWT for the current user, and with no user
-            # (plain drush) Milliner answers 401 "Empty user identifier", leaving the file's resources in Fedora.
-            docker exec islandora drush php:eval "\Drupal::service('account_switcher')->switchTo(\\Drupal\\user\\Entity\\User::load(1)); \$s = \\Drupal::entityTypeManager()->getStorage('file'); \$s->delete(\$s->loadMultiple([$ORPHANS]));" >/dev/null
-            left=$(sql "SELECT COUNT(*) FROM file_managed WHERE fid IN ($ORPHANS)")
-            if [[ "$left" == 0 ]]; then pass "deleted orphaned file entities ($ORPHANS)"; else fail "$left orphaned file entities remain ($ORPHANS)"; fi
-        fi
-    fi
+    delete_node "$NID"
 fi
 
 echo

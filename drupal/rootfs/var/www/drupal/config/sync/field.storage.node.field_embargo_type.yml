@@ -1,0 +1,29 @@
+uuid: 5cc51d87-9324-4bcb-8dd0-2b287b3f2671
+langcode: en
+status: true
+dependencies:
+  module:
+    - node
+    - options
+_core:
+  default_config_hash: Fm6b-E3MKsTldKhxD0H71Ib9D1BgiWn2IN-_Loqd5ao
+id: node.field_embargo_type
+field_name: field_embargo_type
+entity_type: node
+type: list_string
+settings:
+  allowed_values:
+    -
+      value: files
+      label: 'Files (media only)'
+    -
+      value: node
+      label: 'Node (whole item)'
+  allowed_values_function: ''
+module: options
+locked: false
+cardinality: 1
+translatable: false
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

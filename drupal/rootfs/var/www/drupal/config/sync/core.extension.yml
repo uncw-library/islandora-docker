@@ -38,6 +38,7 @@ module:
   dynamic_page_cache: 0
   editor: 0
   embargo: 0
+  embargo_sync: 0
   entity_reference_revisions: 0
   eva: 0
   facets: 0

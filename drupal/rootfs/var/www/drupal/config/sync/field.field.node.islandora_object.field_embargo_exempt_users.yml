@@ -1,0 +1,21 @@
+uuid: 26eee4d4-c705-49e9-bf4b-11bb4655f485
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_embargo_exempt_users
+    - node.type.islandora_object
+_core:
+  default_config_hash: D6UtpKSG3Mv3Z0F6IfK9olQMi5JEtBZ8cCKIGxL_Frs
+id: node.islandora_object.field_embargo_exempt_users
+field_name: field_embargo_exempt_users
+entity_type: node
+bundle: islandora_object
+label: 'Embargo exempt users'
+description: 'Usernames exempt from the embargo.'
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

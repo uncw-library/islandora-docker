@@ -20,6 +20,12 @@ dependencies:
     - field.field.node.islandora_object.field_edtf_date
     - field.field.node.islandora_object.field_edtf_date_created
     - field.field.node.islandora_object.field_edtf_date_issued
+    - field.field.node.islandora_object.field_embargo_emails
+    - field.field.node.islandora_object.field_embargo_exempt_ips
+    - field.field.node.islandora_object.field_embargo_exempt_users
+    - field.field.node.islandora_object.field_embargo_expiration_date
+    - field.field.node.islandora_object.field_embargo_expiration_type
+    - field.field.node.islandora_object.field_embargo_type
     - field.field.node.islandora_object.field_extent
     - field.field.node.islandora_object.field_frequency
     - field.field.node.islandora_object.field_full_title
@@ -201,6 +207,12 @@ hidden:
   field_date_modified: true
   field_date_valid: true
   field_dewey_classification: true
+  field_embargo_emails: true
+  field_embargo_exempt_ips: true
+  field_embargo_exempt_users: true
+  field_embargo_expiration_date: true
+  field_embargo_expiration_type: true
+  field_embargo_type: true
   field_extent: true
   field_frequency: true
   field_full_title: true

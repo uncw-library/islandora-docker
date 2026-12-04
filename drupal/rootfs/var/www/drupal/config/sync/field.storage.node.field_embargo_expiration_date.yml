@@ -1,0 +1,22 @@
+uuid: 40e64490-e63d-425c-82a5-77fc65d95407
+langcode: en
+status: true
+dependencies:
+  module:
+    - datetime
+    - node
+_core:
+  default_config_hash: OB9uuK2AFa-Gkd8eK3nPxlcg_qHAEo2wqsj5gNr2Yxo
+id: node.field_embargo_expiration_date
+field_name: field_embargo_expiration_date
+entity_type: node
+type: datetime
+settings:
+  datetime_type: date
+module: datetime
+locked: false
+cardinality: 1
+translatable: false
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false
