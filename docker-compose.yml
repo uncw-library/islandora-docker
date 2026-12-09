@@ -20,6 +20,7 @@ services:
     container_name: activemq
     env_file:
       - ./env_files/base.env
+      - ./env_files/broker.env
       - ./env_files/activemq.env
     volumes:
       - activemq-data:/opt/activemq/data
@@ -92,6 +93,7 @@ services:
     container_name: islandora
     env_file:
       - ./env_files/base.env
+      - ./env_files/db.env
       - ./env_files/jwt.env
       - ./env_files/jwt_private.env
       - ./env_files/drupal.env
@@ -107,8 +109,8 @@ services:
       - traefik.http.routers.islandora.priority=1
       - traefik.http.services.islandora.loadbalancer.server.port=80
     volumes:
-      - ./mounted/drupal/files:/var/www/drupal/web/sites/default/files
-      - ./mounted/drupal/private:/var/www/drupal/private
+      - drupal-public:/var/www/drupal/web/sites/default/files
+      - drupal-private:/var/www/drupal/private
     depends_on:
       - mariadb
       - activemq
@@ -125,6 +127,7 @@ services:
     container_name: fcrepo
     env_file:
       - ./env_files/base.env
+      - ./env_files/db.env
       - ./env_files/jwt.env
       - ./env_files/fcrepo.env
     secrets:
@@ -142,7 +145,7 @@ services:
       - traefik.http.routers.fcrepo.middlewares=fcrepo-strip-suffix@file,jumpbox-whitelist@file
       - traefik.http.services.fcrepo.loadbalancer.server.port=8080
     volumes:
-      - ./mounted/fcrepo/data:/data
+      - fcrepo-data:/data
     depends_on:
       - activemq
     healthcheck:
@@ -157,6 +160,7 @@ services:
     container_name: mariadb
     env_file:
       - ./env_files/base.env
+      - ./env_files/db.env
       - ./env_files/mariadb.env
     volumes:
       - mariadb-data:/var/lib/mysql
@@ -187,10 +191,11 @@ services:
 
   # Microservices
   alpaca:
-    image: islandora/alpaca:${ISLANDORA_TAG:?set ISLANDORA_TAG in .env}
+    image: uncwlibrary/islandora-alpaca:${ISLANDORA_TAG:?set ISLANDORA_TAG in .env}
     container_name: alpaca
     env_file:
       - ./env_files/base.env
+      - ./env_files/broker.env
       - ./env_files/alpaca.env
     secrets:
       - source: CERT_PUBLIC_KEY
@@ -284,6 +289,20 @@ services:
       - source: CERT_AUTHORITY
     restart: unless-stopped
 
+  transcriber:
+    # Whisper (whisper.cpp + scyllaridae): returns WebVTT for audio/video.
+    # islandora/transcriber:${ISLANDORA_TAG} plus the large-v3-turbo model, VAD and WHISPER_* settings
+    # (built from ./transcriber on the main branch and pushed to uncwlibrary).
+    image: uncwlibrary/islandora-transcriber:${ISLANDORA_TAG:?set ISLANDORA_TAG in .env}
+    container_name: transcriber
+    env_file:
+      - ./env_files/base.env
+      - ./env_files/transcriber.env
+    secrets:
+      - source: CERT_PUBLIC_KEY
+      - source: CERT_AUTHORITY
+    restart: unless-stopped
+
 networks:
   default:
     name: traefik_net
@@ -293,5 +312,8 @@ volumes:
   activemq-data: {}
   blazegraph-data: {}
   cantaloupe-data: {}
+  drupal-private: {}
+  drupal-public: {}
+  fcrepo-data: {}
   mariadb-data: {}
   solr-data: {}

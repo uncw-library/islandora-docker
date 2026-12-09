@@ -72,7 +72,6 @@ Why not just use isle-site-template as is?
 ## Hard refresh
    ```
    docker compose down -v
-   rm -r ./mounted
    (?? make new certs_files & new jwt_files ??)
    docker compose up -d && docker compose logs -f
    ```
