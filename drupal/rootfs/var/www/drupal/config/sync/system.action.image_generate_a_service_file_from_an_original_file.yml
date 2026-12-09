@@ -19,4 +19,4 @@ configuration:
   mimetype: image/jpeg
   args: ''
   scheme: fedora
-  path: '[date:custom:Y]-[date:custom:m]/[islandoratokens:media-original-file:filename]-[term:name].jpg'
+  path: '[date:custom:Y]-[date:custom:m]/[islandoratokens:media-original-file:filename]_[islandoratokens:media-original-file:extension]-[term:name].jpg'
