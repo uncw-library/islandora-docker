@@ -107,8 +107,8 @@ services:
       - traefik.http.services.islandora.loadbalancer.server.port=80
       - traefik.http.routers.islandora.priority=1
     volumes:
-      - ./mounted/drupal/files:/var/www/drupal/web/sites/default/files
-      - ./mounted/drupal/private:/var/www/drupal/private
+      - drupal-public:/var/www/drupal/web/sites/default/files
+      - drupal-private:/var/www/drupal/private
       - ./drupal/rootfs/var/www/drupal/config:/var/www/drupal/config
     depends_on:
       - mariadb
@@ -144,7 +144,7 @@ services:
       - traefik.http.routers.fcrepo.tls=true
       - traefik.http.services.fcrepo.loadbalancer.server.port=8080
     volumes:
-      - ./mounted/fcrepo/data:/data
+      - fcrepo-data:/data
     depends_on:
       - activemq
     healthcheck:
@@ -377,5 +377,8 @@ volumes:
   activemq-data: {}
   blazegraph-data: {}
   cantaloupe-data: {}
+  drupal-private: {}
+  drupal-public: {}
+  fcrepo-data: {}
   mariadb-data: {}
   solr-data: {}
