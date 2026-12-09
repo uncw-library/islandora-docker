@@ -1,0 +1,15 @@
+uncw_captions.attach_track:
+  # Alpaca PUTs the VTT returned by the transcriber here (the action's destination_uri).
+  path: '/media/add_track/{media}/{srclang}/{label}'
+  defaults:
+    _controller: '\Drupal\uncw_captions\Controller\TrackController::attach'
+  methods: [PUT]
+  requirements:
+    _custom_access: '\Drupal\islandora\Controller\MediaSourceController::attachToMediaAccess'
+    srclang: '[A-Za-z]{2,3}(-[A-Za-z0-9]+)?'
+  options:
+    _auth: ['basic_auth', 'cookie', 'jwt_auth']
+    no_cache: 'TRUE'
+    parameters:
+      media:
+        type: entity:media
