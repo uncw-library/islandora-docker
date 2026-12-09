@@ -1,9 +1,0 @@
-name: UNCW Captions
-type: module
-description: 'Generates WebVTT captions for audio/video Service Files via the Alpaca "whisper" derivative system (transcriber container) and stores them in the media field_track, so they show in the player CC menu.'
-package: UNCW
-core_version_requirement: ^10 || ^11
-dependencies:
-  - drupal:file
-  - drupal:media
-  - islandora:islandora

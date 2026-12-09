@@ -1,3 +1,6 @@
 [submodule "drupal/modules/embargo_sync"]
 	path = drupal/modules/embargo_sync
 	url = https://github.com/uncw-library/embargo_sync
+[submodule "drupal/modules/uncw_captions"]
+	path = drupal/modules/uncw_captions
+	url = https://github.com/uncw-library/uncw_captions
