@@ -83,7 +83,7 @@ Why not just use isle-site-template as is?
    ```
    source .env        # sets ISLANDORA_TAG
    docker login
-   for svc in drupal solr; do
+   for svc in drupal solr alpaca transcriber; do
    docker buildx build --pull --platform linux/amd64,linux/arm64 \
       --build-arg REPOSITORY=islandora --build-arg TAG=$ISLANDORA_TAG \
       -t uncwlibrary/islandora-$svc:$ISLANDORA_TAG --push ./$svc

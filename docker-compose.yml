@@ -15,6 +15,7 @@ services:
     container_name: activemq
     env_file:
       - ./env_files/base.env
+      - ./env_files/broker.env
       - ./env_files/activemq.env
     volumes:
       - activemq-data:/opt/activemq/data
@@ -89,6 +90,7 @@ services:
         TAG: ${ISLANDORA_TAG:?set ISLANDORA_TAG in .env}
     env_file:
       - ./env_files/base.env
+      - ./env_files/db.env
       - ./env_files/jwt.env
       - ./env_files/jwt_private.env
       - ./env_files/drupal.env
@@ -124,6 +126,7 @@ services:
     container_name: fcrepo
     env_file:
       - ./env_files/base.env
+      - ./env_files/db.env
       - ./env_files/jwt.env
       - ./env_files/fcrepo.env
     secrets:
@@ -156,6 +159,7 @@ services:
     container_name: mariadb
     env_file:
       - ./env_files/base.env
+      - ./env_files/db.env
       - ./env_files/mariadb.env
     ports:
       - "3306:3306"
@@ -241,10 +245,18 @@ services:
 
   # Microservices
   alpaca:
-    image: islandora/alpaca:${ISLANDORA_TAG:?set ISLANDORA_TAG in .env}
+    # islandora/alpaca:${ISLANDORA_TAG} plus a "whisper" derivative system (see ./alpaca/Dockerfile).
+    # After changing anything in ./alpaca: docker compose build alpaca && docker compose up -d alpaca
+    image: uncwlibrary/islandora-alpaca:${ISLANDORA_TAG:?set ISLANDORA_TAG in .env}
     container_name: alpaca
+    build:
+      context: ./alpaca
+      args:
+        REPOSITORY: islandora
+        TAG: ${ISLANDORA_TAG:?set ISLANDORA_TAG in .env}
     env_file:
       - ./env_files/base.env
+      - ./env_files/broker.env
       - ./env_files/alpaca.env
     secrets:
       - source: CERT_PUBLIC_KEY
@@ -333,6 +345,25 @@ services:
       - ./env_files/base.env
       - ./env_files/jwt.env
       - ./env_files/milliner.env
+    secrets:
+      - source: CERT_PUBLIC_KEY
+      - source: CERT_AUTHORITY
+    restart: unless-stopped
+
+  transcriber:
+    # islandora/transcriber:${ISLANDORA_TAG} (whisper.cpp + scyllaridae: returns WebVTT for audio/video)
+    # plus the large-v3-turbo model, VAD and WHISPER_* settings (see ./transcriber/Dockerfile).
+    # After changing anything in ./transcriber: docker compose build transcriber && docker compose up -d transcriber
+    image: uncwlibrary/islandora-transcriber:${ISLANDORA_TAG:?set ISLANDORA_TAG in .env}
+    container_name: transcriber
+    build:
+      context: ./transcriber
+      args:
+        REPOSITORY: islandora
+        TAG: ${ISLANDORA_TAG:?set ISLANDORA_TAG in .env}
+    env_file:
+      - ./env_files/base.env
+      - ./env_files/transcriber.env
     secrets:
       - source: CERT_PUBLIC_KEY
       - source: CERT_AUTHORITY
