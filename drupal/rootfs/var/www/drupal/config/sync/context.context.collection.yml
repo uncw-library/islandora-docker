@@ -27,6 +27,7 @@ conditions:
 reactions:
   blocks:
     id: blocks
+    saved: false
     blocks:
       7f8f9dae-a589-4e78-a0f0-861579b65376:
         uuid: 7f8f9dae-a589-4e78-a0f0-861579b65376
@@ -42,9 +43,8 @@ reactions:
         unique: 0
         context_id: collection
         context_mapping: {  }
+        third_party_settings: {  }
         views_label: ''
         items_per_page: null
-        third_party_settings: {  }
     include_default_blocks: 1
-    saved: false
 weight: -9

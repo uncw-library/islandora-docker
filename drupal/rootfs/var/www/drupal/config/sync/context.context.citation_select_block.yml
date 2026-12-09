@@ -30,6 +30,7 @@ reactions:
   blocks:
     id: blocks
     uuid: 065ab74d-a9d4-4ce7-9b89-b1f1186f6c44
+    saved: false
     blocks:
       c22706b2-3f26-4b40-aacc-856c6a87176e:
         uuid: c22706b2-3f26-4b40-aacc-856c6a87176e
@@ -47,5 +48,4 @@ reactions:
         context_mapping: {  }
         third_party_settings: {  }
     include_default_blocks: 1
-    saved: false
 weight: -3

@@ -27,6 +27,7 @@ reactions:
   blocks:
     id: blocks
     uuid: 2d27abaf-89e5-4a96-8644-d21353159a16
+    saved: false
     blocks:
       10d286f9-7003-4aff-918c-b54f8b232bb8:
         uuid: 10d286f9-7003-4aff-918c-b54f8b232bb8
@@ -42,9 +43,9 @@ reactions:
         unique: 0
         context_id: pdfjs
         context_mapping: {  }
+        third_party_settings: {  }
         views_label: ''
         items_per_page: none
-        third_party_settings: {  }
       ccc950a6-f26d-4528-9350-8fbf8de17458:
         uuid: ccc950a6-f26d-4528-9350-8fbf8de17458
         id: 'views_block:media_display_blocks-pdfjs_original'
@@ -58,9 +59,8 @@ reactions:
         unique: 0
         context_id: pdfjs
         context_mapping: {  }
+        third_party_settings: {  }
         views_label: ''
         items_per_page: null
-        third_party_settings: {  }
     include_default_blocks: 1
-    saved: false
 weight: -5

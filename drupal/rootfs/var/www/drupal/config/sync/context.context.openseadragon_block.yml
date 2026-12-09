@@ -26,6 +26,7 @@ reactions:
   blocks:
     id: blocks
     uuid: 50b9b25e-0836-4531-8a78-9698d71d81de
+    saved: false
     blocks:
       30e02221-7810-425f-abed-5b5f82da4612:
         uuid: 30e02221-7810-425f-abed-5b5f82da4612
@@ -41,8 +42,7 @@ reactions:
         unique: 0
         context_id: openseadragon_block
         context_mapping: {  }
-        iiif_manifest_url: 'node/[node:nid]/book-manifest'
         third_party_settings: {  }
+        iiif_manifest_url: 'node/[node:nid]/book-manifest'
     include_default_blocks: 1
-    saved: false
 weight: -8

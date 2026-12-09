@@ -26,6 +26,7 @@ reactions:
   blocks:
     id: blocks
     uuid: 3621ea31-c78a-4b28-91fc-5a269060e536
+    saved: false
     blocks:
       0f25f3b0-308e-4aac-ab47-172956207f37:
         uuid: 0f25f3b0-308e-4aac-ab47-172956207f37
@@ -41,9 +42,9 @@ reactions:
         unique: 0
         context_id: openseadragon_single_page_
         context_mapping: {  }
+        third_party_settings: {  }
         views_label: ''
         items_per_page: none
-        third_party_settings: {  }
       1f192a60-de27-4a08-9519-427378e6ae84:
         uuid: 1f192a60-de27-4a08-9519-427378e6ae84
         id: 'views_block:media_display_blocks-openseadragon'
@@ -58,9 +59,8 @@ reactions:
         unique: 0
         context_id: openseadragon_single_page_
         context_mapping: {  }
+        third_party_settings: {  }
         views_label: ''
         items_per_page: none
-        third_party_settings: {  }
     include_default_blocks: 1
-    saved: false
 weight: -6

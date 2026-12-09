@@ -26,6 +26,7 @@ reactions:
   blocks:
     id: blocks
     uuid: 83998c46-0118-4deb-9c12-10e33d02b49b
+    saved: false
     blocks:
       8a31d625-66c6-44ae-98b4-32b8789325b0:
         uuid: 8a31d625-66c6-44ae-98b4-32b8789325b0
@@ -41,9 +42,8 @@ reactions:
         unique: 0
         context_id: newspaper
         context_mapping: {  }
+        third_party_settings: {  }
         views_label: ''
         items_per_page: none
-        third_party_settings: {  }
     include_default_blocks: 1
-    saved: false
 weight: -7

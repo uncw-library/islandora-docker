@@ -32,6 +32,7 @@ reactions:
   blocks:
     id: blocks
     uuid: 4fbfa7a6-f1d5-4220-994f-db705a50993b
+    saved: false
     blocks:
       554b31f0-bd04-420f-aac3-6e3b71889f59:
         uuid: 554b31f0-bd04-420f-aac3-6e3b71889f59
@@ -47,9 +48,8 @@ reactions:
         unique: 0
         context_id: display_oai_pmh_item_links
         context_mapping: {  }
+        third_party_settings: {  }
         views_label: ''
         items_per_page: none
-        third_party_settings: {  }
     include_default_blocks: 0
-    saved: false
 weight: -2

@@ -27,6 +27,7 @@ reactions:
   blocks:
     id: blocks
     uuid: 50b9b25e-0836-4531-8a78-9698d71d81de
+    saved: false
     blocks:
       f775e013-2400-48d4-a736-91890141dea3:
         uuid: f775e013-2400-48d4-a736-91890141dea3
@@ -42,8 +43,8 @@ reactions:
         unique: 0
         context_id: mirador_block_single_image_items
         context_mapping: {  }
-        iiif_manifest_url: '/node/[node:nid]/manifest'
         third_party_settings: {  }
+        iiif_manifest_url: '/node/[node:nid]/manifest'
       c16f64a4-bbf3-4f1e-8199-4bbc5502b079:
         uuid: c16f64a4-bbf3-4f1e-8199-4bbc5502b079
         id: mirador_block
@@ -57,8 +58,7 @@ reactions:
         unique: 0
         context_id: mirador_block_single_image_items
         context_mapping: {  }
-        iiif_manifest_url: '/node/[node:nid]/manifest'
         third_party_settings: {  }
+        iiif_manifest_url: '/node/[node:nid]/manifest'
     include_default_blocks: 1
-    saved: false
 weight: -8
