@@ -13,5 +13,7 @@ COPY --link modules/uncw_captions /var/www/drupal/web/modules/custom/uncw_captio
 RUN --mount=type=cache,id=custom-drupal-composer-${TARGETARCH},sharing=locked,target=/root/.composer/cache \
     # No composer.lock: install resolves the newest versions allowed by composer.json. check composer.json advisories and patches if seeing errors.
     composer install -d /var/www/drupal && \
+    # TODO: remove this sed when "lifecycle_link: See https://www.drupal.org/project/flysystem" in flysystem.info.yml no longer crashes Drupal.
+    sed -i 's|^lifecycle_link: See |lifecycle_link: |' /var/www/drupal/web/modules/contrib/flysystem/flysystem.info.yml && \
     chown -R nginx:nginx /var/www/drupal && \
     cleanup.sh
